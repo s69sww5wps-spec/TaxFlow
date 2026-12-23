@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaxFlow — 2026 &amp; 2027 Tax Bracket Visualizer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        /* Smooth Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #E2E8F0;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0F172A;
+            cursor: pointer;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+            transition: transform 0.14s ease, background-color 0.14s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #2563EB;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0F172A;
+            cursor: pointer;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+        }
+        .bracket-fill {
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Accordion chevron */
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+        details[open] .chevron {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Calm Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center shadow-sm">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                </div>
+                <span class="text-base font-bold tracking-tight text-slate-900">TaxFlow</span>
+            </div>
+
+            <!-- Controls: 2026 / 2027 & NYS / NYC / FICA -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/70">
+                    <button type="button" data-year="2026" class="year-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2026</button>
+                    <button type="button" data-year="2027" class="year-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">2027</button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="toggleNYSBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer">
+                        <span id="dotNYS" class="w-1.5 h-1.5 rounded-full"></span>
+                        NYS
+                    </button>
+                    <button type="button" id="toggleNYCBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer">
+                        <span id="dotNYC" class="w-1.5 h-1.5 rounded-full"></span>
+                        NYC
+                    </button>
+                    <button type="button" id="toggleFICABtn" title="Social Security (6.2%) + Medicare (1.45%). Pre-tax 403(b) does not reduce FICA." class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer">
+                        <span id="dotFICA" class="w-1.5 h-1.5 rounded-full"></span>
+                        <span class="hidden sm:inline">FICA (SS + Med)</span>
+                        <span class="sm:hidden">FICA</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+            <!-- LEFT SIDEBAR (~320px on desktop) -->
+            <aside class="w-full lg:w-[320px] shrink-0 lg:sticky lg:top-24">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
+
+                    <!-- Gross Income -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="incomeInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Annual Gross Income</label>
+                        </div>
+                        <div class="relative mb-3">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base pointer-events-none">$</span>
+                            <input id="incomeInput" type="number" min="0" max="5000000" step="1000" value="111000"
+                                class="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition tabular-nums">
+                        </div>
+                        <input id="incomeSlider" type="range" min="0" max="750000" step="1000" value="111000" class="w-full">
+                        <div class="flex items-center gap-2 mt-3">
+                            <button type="button" class="income-preset flex-1 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 transition tabular-nums cursor-pointer" data-income="75000">$75k</button>
+                            <button type="button" class="income-preset flex-1 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 transition tabular-nums" data-income="111000">$111k</button>
+                            <button type="button" class="income-preset flex-1 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 transition tabular-nums" data-income="175000">$175k</button>
+                            <button type="button" class="income-preset flex-1 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 transition tabular-nums" data-income="250000">$250k</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Filing Status -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Filing Status</label>
+                        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                            <button type="button" data-status="single" class="status-btn py-2 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Single</button>
+                            <button type="button" data-status="mfj" class="status-btn py-2 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Married</button>
+                            <button type="button" data-status="hoh" class="status-btn py-2 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Head of H.</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Pre-Tax 403(b) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="contrib403bInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500">403(b) Pre-Tax</label>
+                            <span id="sidebar403bLimit" class="text-[11px] font-medium text-slate-400 tabular-nums">Max $24,500</span>
+                        </div>
+                        <div class="relative mb-3">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
+                            <input id="contrib403bInput" type="number" min="0" max="33000" step="500" value="10000"
+                                class="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition tabular-nums">
+                        </div>
+                        <input id="contrib403bSlider" type="range" min="0" max="24500" step="500" value="10000" class="w-full">
+                        <div class="flex items-center justify-between gap-2 mt-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <input id="toggleCatchUp" type="checkbox" class="w-3.5 h-3.5 rounded accent-slate-900 cursor-pointer">
+                                <span class="text-xs font-medium text-slate-600">Age 50+ (+$8k)</span>
+                            </label>
+                            <button type="button" id="seeSavingsLink" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition cursor-pointer">See savings &rarr;</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Deductions -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Deduction</label>
+                        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-3">
+                            <button type="button" data-deduction="standard" class="deduction-btn py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Standard</button>
+                            <button type="button" data-deduction="itemized" class="deduction-btn py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Itemized</button>
+                        </div>
+                        <div id="standardDedDisplay" class="flex items-center justify-between text-xs text-slate-500 px-1 tabular-nums">
+                            <span>Fed <strong id="stdFedVal" class="text-slate-700">$16,100</strong></span>
+                            <span id="stdNysWrap">NYS/NYC <strong id="stdNysVal" class="text-slate-700">$8,000</strong></span>
+                        </div>
+                        <div id="itemizedDedWrap" class="hidden">
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
+                                <input id="itemizedInput" type="number" min="0" max="500000" step="500" value="22000"
+                                    class="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition tabular-nums">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible More Options -->
+                    <details class="pt-2 border-t border-slate-100 group">
+                        <summary class="flex items-center justify-between cursor-pointer select-none py-1 text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+                            <span>More options (HSA / IRA)</span>
+                            <svg class="chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </summary>
+                        <div class="pt-3 space-y-3">
+                            <div>
+                                <label for="otherPreTaxInput" class="block text-[11px] font-medium text-slate-500 mb-1.5">Other Pre-Tax (HSA, Commuter, IRA)</label>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
+                                    <input id="otherPreTaxInput" type="number" min="0" max="100000" step="250" value="0"
+                                        class="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition tabular-nums">
+                                </div>
+                            </div>
+                            <button type="button" id="resetBtn" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                                Reset all inputs
+                            </button>
+                        </div>
+                    </details>
+                </div>
+            </aside>
+
+            <!-- RIGHT MAIN WORKSPACE -->
+            <section class="flex-1 min-w-0 w-full space-y-6">
+
+                <!-- 3 Focused Tabs -->
+                <div class="border-b border-slate-200 flex items-center gap-6 sm:gap-8 overflow-x-auto">
+                    <button type="button" data-main-tab="overview" class="main-tab pb-3.5 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Overview</button>
+                    <button type="button" data-main-tab="brackets" class="main-tab pb-3.5 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Tax Brackets</button>
+                    <button type="button" data-main-tab="403b" class="main-tab pb-3.5 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">403(b) Savings</button>
+                </div>
+
+                <!-- =========================================================
+                     TAB 1: OVERVIEW
+                     ========================================================= -->
+                <div id="tabPanelOverview" class="space-y-6">
+                    <!-- Pay Period Switcher & FICA Note -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/70 w-fit">
+                            <button type="button" data-period="annual" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Annual</button>
+                            <button type="button" data-period="monthly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Monthly</button>
+                            <button type="button" data-period="biweekly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Bi-weekly (26)</button>
+                        </div>
+                        <p id="ficaInlineNote" class="text-[11px] text-slate-400">403(b) reduces income tax, not FICA.</p>
+                    </div>
+
+                    <!-- 4 KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                            <p id="kpiTotalTaxLabel" class="text-xs font-medium text-slate-500">Annual Total Tax</p>
+                            <p id="kpiTotalTax" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums tracking-tight">$0</p>
+                            <p id="kpiTaxSub" class="text-xs text-slate-400 mt-1 tabular-nums truncate">Fed · NYS · NYC</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                            <p id="kpiTakeHomeLabel" class="text-xs font-medium text-slate-500">Annual Net Take-Home</p>
+                            <p id="kpiTakeHome" class="text-2xl font-bold text-emerald-600 mt-2 tabular-nums tracking-tight">$0</p>
+                            <p id="kpiTakeHomeBi" class="text-xs text-slate-400 mt-1 tabular-nums">$0 bi-weekly</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                            <p class="text-xs font-medium text-slate-500">Effective Rate</p>
+                            <p id="kpiEffective" class="text-2xl font-bold text-blue-600 mt-2 tabular-nums tracking-tight">0.0%</p>
+                            <p class="text-xs text-slate-400 mt-1">Average on gross</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                            <p class="text-xs font-medium text-slate-500">Marginal Rate</p>
+                            <p id="kpiMarginal" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums tracking-tight">0.0%</p>
+                            <p class="text-xs text-slate-400 mt-1">Top dollar rate</p>
+                        </div>
+                    </div>
+
+                    <!-- Where Your Money Goes Stacked Bar -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-5">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h2 class="text-base font-bold text-slate-900">Where Your Money Goes</h2>
+                            <span id="overviewGrossLabel" class="text-xs font-semibold text-slate-500 tabular-nums">$111,000 gross/yr</span>
+                        </div>
+
+                        <div class="w-full h-10 rounded-xl overflow-hidden flex bg-slate-100">
+                            <div id="barTakeHome" class="h-full bg-emerald-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 60%"></div>
+                            <div id="bar403b" class="h-full bg-sky-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 10%"></div>
+                            <div id="barFed" class="h-full bg-blue-600 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 15%"></div>
+                            <div id="barNys" class="h-full bg-violet-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 10%"></div>
+                            <div id="barNyc" class="h-full bg-amber-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 5%"></div>
+                            <div id="barFica" class="h-full bg-rose-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white overflow-hidden whitespace-nowrap" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Inline Legend -->
+                        <div class="flex flex-wrap gap-x-6 gap-y-2.5 text-xs text-slate-600">
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Take-Home <strong id="legTakeHome" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Pre-Tax <strong id="legPreTax" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Federal <strong id="legFed" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>NYS <strong id="legNys" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>NYC <strong id="legNyc" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div id="legFicaWrap" class="hidden items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>FICA <strong id="legFica" class="text-slate-900 tabular-nums">$0</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Two Side-by-Side Insight Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-7 flex flex-col justify-between space-y-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Next $1,000 Raise</h3>
+                                <p id="raiseSummaryText" class="text-sm text-slate-500 mt-1.5 leading-relaxed"></p>
+                            </div>
+                            <div class="flex items-center justify-between pt-4 border-t border-slate-100 text-xs tabular-nums">
+                                <div><span class="text-slate-400 block">You keep</span><strong id="raiseKeepVal" class="text-base text-emerald-600">$0</strong></div>
+                                <div class="text-right"><span class="text-slate-400 block">Fed / NYS / NYC tax</span><strong id="raiseTaxSplit" class="text-sm text-slate-700">$0 / $0 / $0</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-7 flex flex-col justify-between space-y-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Progressive Tax Myth Buster</h3>
+                                <p id="mythText" class="text-sm text-slate-500 mt-1.5 leading-relaxed"></p>
+                            </div>
+                            <div class="flex items-center justify-between pt-4 border-t border-slate-100 text-xs">
+                                <span class="text-slate-400">Saved vs. flat top rate</span>
+                                <strong id="mythSavings" class="text-base text-emerald-600 tabular-nums">$0</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     TAB 2: TAX BRACKETS
+                     ========================================================= -->
+                <div id="tabPanelBrackets" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="inline-flex p-1 bg-slate-100 rounded-xl w-fit">
+                                <button type="button" data-layer="fed" class="layer-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Federal</button>
+                                <button type="button" data-layer="nys" class="layer-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">NYS</button>
+                                <button type="button" data-layer="nyc" class="layer-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">NYC</button>
+                            </div>
+                            <p id="layerTaxableSummary" class="text-xs font-medium text-slate-500 tabular-nums"></p>
+                        </div>
+
+                        <!-- Visual Tax Bracket Buckets -->
+                        <div id="bucketsContainer" class="space-y-4"></div>
+
+                        <!-- Slice-by-Slice Table -->
+                        <details class="pt-4 border-t border-slate-100 group" open>
+                            <summary class="flex items-center justify-between cursor-pointer select-none py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                                <span>Slice-by-slice breakdown table</span>
+                                <svg class="chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </summary>
+                            <div class="overflow-x-auto mt-3">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-200">
+                                            <th class="py-3 pr-4">Rate</th>
+                                            <th class="py-3 px-4">Range</th>
+                                            <th class="py-3 px-4 text-right">Taxable Slice</th>
+                                            <th class="py-3 pl-4 text-right">Tax Owed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bracketTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                                    <tfoot>
+                                        <tr class="font-bold text-slate-900 border-t border-slate-200 text-sm">
+                                            <td class="py-3.5 pr-4" colspan="2">Total</td>
+                                            <td id="tableTotalSlice" class="py-3.5 px-4 text-right tabular-nums">$0</td>
+                                            <td id="tableTotalTax" class="py-3.5 pl-4 text-right tabular-nums">$0</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     TAB 3: 403(b) SAVINGS
+                     ========================================================= -->
+                <div id="tabPanel403b" class="hidden space-y-6">
+                    <!-- Quick Contribution Presets -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-medium text-slate-400 mr-1">Presets:</span>
+                        <button type="button" class="preset-403b px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer" data-type="fixed" data-val="0">$0</button>
+                        <button type="button" class="preset-403b px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer" data-type="pct" data-val="0.05">5%</button>
+                        <button type="button" class="preset-403b px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer" data-type="pct" data-val="0.10">10%</button>
+                        <button type="button" class="preset-403b px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer" data-type="pct" data-val="0.15">15%</button>
+                        <button type="button" id="presetMax403b" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">Max IRS Limit</button>
+                    </div>
+
+                    <!-- Hero Summary Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Annual 403(b) Tax Savings</p>
+                                <p id="s403bAnnualSaved" class="text-4xl font-extrabold text-slate-900 mt-1.5 tabular-nums tracking-tight">$0</p>
+                                <p id="s403bBiweekly" class="text-sm text-slate-500 mt-1 tabular-nums">$0 per bi-weekly paycheck</p>
+                                <p class="text-[11px] text-slate-400 mt-1.5">Pre-tax 403(b) reduces Federal, NYS &amp; NYC income tax — it does <strong>not</strong> reduce FICA (SS + Medicare).</p>
+                            </div>
+                            <div class="flex items-center gap-6 text-xs tabular-nums border-t sm:border-t-0 pt-4 sm:pt-0 border-slate-100 shrink-0">
+                                <div><span class="block text-slate-400">Federal</span><strong id="s403bFed" class="text-base text-blue-600">$0</strong></div>
+                                <div><span class="block text-slate-400">NYS</span><strong id="s403bNys" class="text-base text-violet-600">$0</strong></div>
+                                <div><span class="block text-slate-400">NYC</span><strong id="s403bNyc" class="text-base text-amber-600">$0</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Marginal Rate Drop Callout -->
+                    <div id="bracketDropCard" class="rounded-2xl border p-5 sm:p-6 transition-colors">
+                        <div class="flex items-start gap-3">
+                            <div id="bracketDropIcon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5"></div>
+                            <div class="space-y-1.5 min-w-0">
+                                <h3 id="bracketDropTitle" class="text-sm font-bold"></h3>
+                                <div id="bracketDropBody" class="text-sm leading-relaxed space-y-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visual Tax Subsidy Bar -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                            <h3 class="text-base font-bold text-slate-900">Net Out-of-Pocket Cost Subsidy</h3>
+                            <span id="subsidyPctLabel" class="text-xs font-semibold text-emerald-600 tabular-nums">0% saved in taxes</span>
+                        </div>
+                        <p id="subsidyDescription" class="text-sm text-slate-500"></p>
+                        <div class="w-full h-9 rounded-xl overflow-hidden flex bg-slate-100">
+                            <div id="subsidyOutBar" class="h-full bg-slate-700 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white whitespace-nowrap overflow-hidden" style="width: 70%"></div>
+                            <div id="subsidyTaxBar" class="h-full bg-emerald-500 transition-all duration-300 flex items-center justify-center text-xs font-bold text-white whitespace-nowrap overflow-hidden" style="width: 30%"></div>
+                        </div>
+                        <div class="flex flex-wrap gap-6 text-xs text-slate-600">
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>Out-of-pocket <strong id="subOutVal" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Saved in taxes <strong id="subSavedVal" class="text-slate-900 tabular-nums">$0</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Comparison Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-3">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Without 403(b)</h4>
+                                <span class="text-xs font-medium text-slate-400">$0 invested</span>
+                            </div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-500">Total Tax</span><strong id="compNoTax" class="text-slate-900 tabular-nums">$0</strong></div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-500">Effective Rate</span><strong id="compNoEff" class="text-slate-900 tabular-nums">0.0%</strong></div>
+                            <div class="flex justify-between text-sm pt-2 border-t border-slate-100"><span class="text-slate-600 font-medium">Annual Take-Home</span><strong id="compNoHome" class="text-slate-900 tabular-nums">$0</strong></div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-emerald-200/90 shadow-sm p-6 space-y-3">
+                            <div class="flex items-center justify-between pb-3 border-b border-emerald-100">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">With 403(b)</h4>
+                                <span id="compWithLabel" class="text-xs font-semibold text-emerald-600 tabular-nums">$10,000 invested</span>
+                            </div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-500">Total Tax</span><strong id="compWithTax" class="text-emerald-700 tabular-nums">$0</strong></div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-500">Effective Rate</span><strong id="compWithEff" class="text-emerald-700 tabular-nums">0.0%</strong></div>
+                            <div class="flex justify-between text-sm pt-2 border-t border-emerald-100"><span class="text-slate-600 font-medium">Annual Take-Home</span><strong id="compWithHome" class="text-slate-900 tabular-nums">$0</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Disclaimer -->
+                <p class="text-[11px] text-slate-400 leading-relaxed pt-2">
+                    Uses 2026 &amp; 2027 US Federal, New York State, and New York City brackets, standard deductions, and IRS 403(b) limits. Optional FICA uses estimated Social Security wage bases (2026: $184,500; 2027: $191,400), 1.45% Medicare, and 0.9% Additional Medicare over $200k Single/HoH or $250k Married. Pre-tax 403(b) reduces income tax, not FICA. For planning and educational purposes only.
+                </p>
+
+            </section>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ============================================================
+            // Helper: safe getElementById
+            // ============================================================
+            const $ = (id) => document.getElementById(id);
+
+            // ============================================================
+            // Verified 2026 & 2027 Tax Data
+            // ============================================================
+            const FED_RATES = [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37];
+            const FED_COLORS = ['#60A5FA', '#3B82F6', '#2563EB', '#4F46E5', '#4338CA', '#3730A3', '#1E1B4B'];
+
+            const FED_DATA = {
+                2026: {
+                    standardDeduction: { single: 16100, mfj: 32200, hoh: 24150 },
+                    brackets: {
+                        single: [[0, 12400], [12400, 50400], [50400, 105700], [105700, 201775], [201775, 256225], [256225, 640600], [640600, Infinity]],
+                        mfj: [[0, 24800], [24800, 100800], [100800, 211400], [211400, 403550], [403550, 512450], [512450, 768700], [768700, Infinity]],
+                        hoh: [[0, 17700], [17700, 67450], [67450, 105700], [105700, 201750], [201750, 256200], [256200, 640600], [640600, Infinity]]
+                    }
+                },
+                2027: {
+                    standardDeduction: { single: 16550, mfj: 33100, hoh: 24850 },
+                    brackets: {
+                        single: [[0, 12750], [12750, 51800], [51800, 108650], [108650, 207400], [207400, 263400], [263400, 658550], [658550, Infinity]],
+                        mfj: [[0, 25500], [25500, 103600], [103600, 217300], [217300, 414800], [414800, 526800], [526800, 790200], [790200, Infinity]],
+                        hoh: [[0, 18200], [18200, 69350], [69350, 108650], [108650, 207400], [207400, 263400], [263400, 658550], [658550, Infinity]]
+                    }
+                }
+            };
+
+            const NYS_STD_DED = { single: 8000, mfj: 16050, hoh: 11200 };
+            const NYS_RATES = {
+                2026: [0.039, 0.044, 0.0515, 0.054, 0.059, 0.0685, 0.0965, 0.103, 0.109],
+                2027: [0.038, 0.043, 0.0505, 0.053, 0.058, 0.0685, 0.0965, 0.103, 0.109]
+            };
+            const NYS_COLORS = ['#C4B5FD', '#A78BFA', '#8B5CF6', '#7C3AED', '#6D28D9', '#5B21B6', '#4C1D95', '#3B0764', '#2E1065'];
+            const NYS_BRACKETS = {
+                single: [[0, 8500], [8500, 11700], [11700, 13900], [13900, 80650], [80650, 215400], [215400, 1077550], [1077550, 5000000], [5000000, 25000000], [25000000, Infinity]],
+                mfj: [[0, 17150], [17150, 23600], [23600, 27900], [27900, 161550], [161550, 323200], [323200, 2155350], [2155350, 5000000], [5000000, 25000000], [25000000, Infinity]],
+                hoh: [[0, 12800], [12800, 17650], [17650, 20900], [20900, 107650], [107650, 269300], [269300, 1616450], [1616450, 5000000], [5000000, 25000000], [25000000, Infinity]]
+            };
+
+            const NYC_RATES = [0.03078, 0.03762, 0.03819, 0.03876];
+            const NYC_COLORS = ['#FCD34D', '#FBBF24', '#F59E0B', '#D97706'];
+            const NYC_BRACKETS = {
+                single: [[0, 12000], [12000, 25000], [25000, 50000], [50000, Infinity]],
+                mfj: [[0, 21600], [21600, 45000], [45000, 90000], [90000, Infinity]],
+                hoh: [[0, 14400], [14400, 30000], [30000, 60000], [60000, Infinity]]
+            };
+
+            const LIMITS_403B = {
+                2026: { base: 24500, catchUp: 8000 },
+                2027: { base: 25000, catchUp: 8000 }
+            };
+
+            const FICA_SS_WAGE_BASE = {
+                2026: 184500,
+                2027: 191400
+            };
+            const ADDITIONAL_MEDICARE_THRESHOLD = {
+                single: 200000,
+                mfj: 250000,
+                hoh: 200000
+            };
+
+            // ============================================================
+            // State
+            // ============================================================
+            const state = {
+                year: 2026,
+                filingStatus: 'single',
+                grossIncome: 111000,
+                contrib403b: 10000,
+                otherPreTax: 0,
+                age50Plus: false,
+                deductionType: 'standard',
+                itemizedAmount: 22000,
+                includeNYS: true,
+                includeNYC: true,
+                includeFICA: false,
+                payPeriod: 'annual',
+                mainTab: 'overview',
+                bracketLayer: 'fed'
+            };
+
+            // ============================================================
+            // Formatters & Tax Math
+            // ============================================================
+            const fmt$ = (v) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Math.round(v));
+            const fmtPct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+            const fmtRate = (r) => {
+                const p = r * 100;
+                if (Math.abs(p - Math.round(p)) < 0.001) return `${Math.round(p)}%`;
+                if (Math.abs(p * 10 - Math.round(p * 10)) < 0.001) return `${p.toFixed(1)}%`;
+                if (Math.abs(p * 100 - Math.round(p * 100)) < 0.001) return `${p.toFixed(2)}%`;
+                return `${p.toFixed(3)}%`;
+            };
+
+            function calcProgressive(taxable, ranges, rates, colors) {
+                let totalTax = 0;
+                let marginalRate = 0;
+                let marginalIdx = 0;
+
+                const details = ranges.map(([min, max], idx) => {
+                    const rate = rates[idx];
+                    const color = colors[idx % colors.length];
+                    const width = max === Infinity ? null : max - min;
+                    const slice = taxable > min ? Math.min(taxable, max) - min : 0;
+                    const tax = slice * rate;
+                    if (slice > 0) {
+                        marginalRate = rate;
+                        marginalIdx = idx;
+                    }
+                    let pctFull = 0;
+                    if (taxable >= max) pctFull = 100;
+                    else if (slice > 0 && width) pctFull = Math.min(100, (slice / width) * 100);
+                    else if (slice > 0 && !width) pctFull = Math.min(100, Math.max(10, (slice / 350000) * 100));
+
+                    totalTax += tax;
+                    return { idx, rate, min, max, slice, tax, pctFull, color };
+                });
+
+                return { totalTax, marginalRate: taxable > 0 ? marginalRate : 0, marginalIdx, details };
+            }
+
+            function calcFICA(grossWages, year, filingStatus) {
+                const ssCap = FICA_SS_WAGE_BASE[year];
+                const ssTax = Math.min(grossWages, ssCap) * 0.062;
+                const medThreshold = ADDITIONAL_MEDICARE_THRESHOLD[filingStatus] || 200000;
+                const medTax = grossWages * 0.0145;
+                const addMedTax = grossWages > medThreshold ? (grossWages - medThreshold) * 0.009 : 0;
+                return { ssTax, medTax, addMedTax, total: ssTax + medTax + addMedTax };
+            }
+
+            // ============================================================
+            // Render Engine
+            // ============================================================
+            function render() {
+                const lim = LIMITS_403B[state.year];
+                const max403b = state.age50Plus ? lim.base + lim.catchUp : lim.base;
+                if (state.contrib403b > max403b) {
+                    state.contrib403b = max403b;
+                    $('contrib403bInput').value = max403b;
+                    $('contrib403bSlider').value = max403b;
+                }
+                $('contrib403bSlider').max = max403b;
+                $('contrib403bInput').max = max403b;
+                $('sidebar403bLimit').textContent = `Max ${fmt$(max403b)}`;
+
+                const totalPreTax = Math.min(state.grossIncome, state.contrib403b + state.otherPreTax);
+                const fedYear = FED_DATA[state.year];
+                const fedStd = fedYear.standardDeduction[state.filingStatus];
+                const nysStd = NYS_STD_DED[state.filingStatus];
+                const activeFedDed = state.deductionType === 'standard' ? fedStd : state.itemizedAmount;
+                const activeNysDed = state.deductionType === 'standard' ? nysStd : state.itemizedAmount;
+
+                const fedTaxable = Math.max(0, state.grossIncome - totalPreTax - activeFedDed);
+                const nysTaxable = Math.max(0, state.grossIncome - totalPreTax - activeNysDed);
+
+                const fed = calcProgressive(fedTaxable, fedYear.brackets[state.filingStatus], FED_RATES, FED_COLORS);
+                const nysRaw = calcProgressive(nysTaxable, NYS_BRACKETS[state.filingStatus], NYS_RATES[state.year], NYS_COLORS);
+                const nycRaw = calcProgressive(nysTaxable, NYC_BRACKETS[state.filingStatus], NYC_RATES, NYC_COLORS);
+
+                const nysTax = state.includeNYS ? nysRaw.totalTax : 0;
+                const nycTax = state.includeNYC ? nycRaw.totalTax : 0;
+                const fica = state.includeFICA ? calcFICA(state.grossIncome, state.year, state.filingStatus) : { ssTax: 0, medTax: 0, addMedTax: 0, total: 0 };
+                const totalTax = fed.totalTax + nysTax + nycTax + fica.total;
+                const takeHome = Math.max(0, state.grossIncome - totalPreTax - totalTax);
+                const effRate = state.grossIncome > 0 ? totalTax / state.grossIncome : 0;
+                const margRate = fed.marginalRate + (state.includeNYS ? nysRaw.marginalRate : 0) + (state.includeNYC ? nycRaw.marginalRate : 0);
+
+                // Header Toggles
+                document.querySelectorAll('.year-btn').forEach(btn => {
+                    const active = Number(btn.dataset.year) === state.year;
+                    btn.className = active
+                        ? 'year-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm'
+                        : 'year-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 hover:text-slate-900';
+                });
+
+                $('toggleNYSBtn').className = state.includeNYS
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-violet-50 border-violet-200 text-violet-700'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-white border-slate-200 text-slate-400 hover:text-slate-600';
+                $('dotNYS').className = state.includeNYS ? 'w-1.5 h-1.5 rounded-full bg-violet-500' : 'w-1.5 h-1.5 rounded-full bg-slate-300';
+
+                $('toggleNYCBtn').className = state.includeNYC
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-amber-50 border-amber-200 text-amber-700'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-white border-slate-200 text-slate-400 hover:text-slate-600';
+                $('dotNYC').className = state.includeNYC ? 'w-1.5 h-1.5 rounded-full bg-amber-500' : 'w-1.5 h-1.5 rounded-full bg-slate-300';
+
+                $('toggleFICABtn').className = state.includeFICA
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-rose-50 border-rose-200 text-rose-700'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-white border-slate-200 text-slate-400 hover:text-slate-600';
+                $('dotFICA').className = state.includeFICA ? 'w-1.5 h-1.5 rounded-full bg-rose-500' : 'w-1.5 h-1.5 rounded-full bg-slate-300';
+
+                // Sidebar Status & Deductions
+                document.querySelectorAll('.status-btn').forEach(btn => {
+                    const active = btn.dataset.status === state.filingStatus;
+                    btn.className = active
+                        ? 'status-btn py-2 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm'
+                        : 'status-btn py-2 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-500 hover:text-slate-900';
+                });
+
+                document.querySelectorAll('.deduction-btn').forEach(btn => {
+                    const active = btn.dataset.deduction === state.deductionType;
+                    btn.className = active
+                        ? 'deduction-btn py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm'
+                        : 'deduction-btn py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 hover:text-slate-900';
+                });
+
+                $('stdFedVal').textContent = fmt$(fedStd);
+                $('stdNysVal').textContent = fmt$(nysStd);
+                $('stdNysWrap').style.opacity = (state.includeNYS || state.includeNYC) ? '1' : '0.4';
+                $('standardDedDisplay').classList.toggle('hidden', state.deductionType !== 'standard');
+                $('itemizedDedWrap').classList.toggle('hidden', state.deductionType === 'standard');
+
+                // Main Tabs
+                document.querySelectorAll('.main-tab').forEach(btn => {
+                    const active = btn.dataset.mainTab === state.mainTab;
+                    btn.className = active
+                        ? 'main-tab pb-3.5 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer border-slate-900 text-slate-900'
+                        : 'main-tab pb-3.5 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer border-transparent text-slate-400 hover:text-slate-700';
+                });
+                $('tabPanelOverview').classList.toggle('hidden', state.mainTab !== 'overview');
+                $('tabPanelBrackets').classList.toggle('hidden', state.mainTab !== 'brackets');
+                $('tabPanel403b').classList.toggle('hidden', state.mainTab !== '403b');
+
+                // ============================================================
+                // TAB 1: OVERVIEW
+                // ============================================================
+                const periodDiv = state.payPeriod === 'monthly' ? 12 : (state.payPeriod === 'biweekly' ? 26 : 1);
+                const periodLabel = state.payPeriod === 'monthly' ? 'Monthly' : (state.payPeriod === 'biweekly' ? 'Bi-weekly' : 'Annual');
+                const periodSuffix = state.payPeriod === 'monthly' ? '/mo' : (state.payPeriod === 'biweekly' ? ' bi-weekly' : '/yr');
+
+                document.querySelectorAll('.period-btn').forEach(btn => {
+                    const active = btn.dataset.period === state.payPeriod;
+                    btn.className = active
+                        ? 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm'
+                        : 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 hover:text-slate-900';
+                });
+
+                $('ficaInlineNote').textContent = state.includeFICA
+                    ? `FICA ON (SS cap ${fmt$(FICA_SS_WAGE_BASE[state.year])} est.) · 403(b) does not reduce FICA.`
+                    : '403(b) reduces income tax, not FICA.';
+
+                $('kpiTotalTaxLabel').textContent = `${periodLabel} Total Tax`;
+                $('kpiTotalTax').textContent = fmt$(totalTax / periodDiv);
+                const taxParts = [`Fed ${fmt$(fed.totalTax / periodDiv)}`];
+                if (state.includeNYS) taxParts.push(`NYS ${fmt$(nysTax / periodDiv)}`);
+                if (state.includeNYC) taxParts.push(`NYC ${fmt$(nycTax / periodDiv)}`);
+                if (state.includeFICA) taxParts.push(`FICA ${fmt$(fica.total / periodDiv)}`);
+                $('kpiTaxSub').textContent = taxParts.join(' · ');
+
+                $('kpiTakeHomeLabel').textContent = `${periodLabel} Net Take-Home`;
+                $('kpiTakeHome').textContent = fmt$(takeHome / periodDiv);
+                $('kpiTakeHomeBi').textContent = state.payPeriod === 'annual'
+                    ? `${fmt$(takeHome / 26)} bi-weekly`
+                    : `${fmt$(takeHome)} annual`;
+
+                $('kpiEffective').textContent = fmtPct(effRate, 1);
+                $('kpiMarginal').textContent = fmtPct(margRate, 2);
+
+                $('overviewGrossLabel').textContent = `${fmt$(state.grossIncome / periodDiv)} gross${periodSuffix}`;
+                if (state.grossIncome > 0) {
+                    const pPre = (totalPreTax / state.grossIncome) * 100;
+                    const pFed = (fed.totalTax / state.grossIncome) * 100;
+                    const pNys = (nysTax / state.grossIncome) * 100;
+                    const pNyc = (nycTax / state.grossIncome) * 100;
+                    const pFica = (fica.total / state.grossIncome) * 100;
+                    const pHome = Math.max(0, 100 - pPre - pFed - pNys - pNyc - pFica);
+
+                    $('barTakeHome').style.width = `${pHome}%`;
+                    $('barTakeHome').textContent = pHome > 11 ? `${pHome.toFixed(0)}%` : '';
+                    $('bar403b').style.width = `${pPre}%`;
+                    $('bar403b').textContent = pPre > 7 ? `${pPre.toFixed(0)}%` : '';
+                    $('barFed').style.width = `${pFed}%`;
+                    $('barFed').textContent = pFed > 7 ? `${pFed.toFixed(0)}%` : '';
+                    $('barNys').style.width = `${pNys}%`;
+                    $('barNys').textContent = pNys > 6 ? `${pNys.toFixed(0)}%` : '';
+                    $('barNyc').style.width = `${pNyc}%`;
+                    $('barNyc').textContent = pNyc > 5 ? `${pNyc.toFixed(0)}%` : '';
+                    $('barFica').style.width = `${pFica}%`;
+                    $('barFica').textContent = pFica > 5 ? `${pFica.toFixed(0)}%` : '';
+                } else {
+                    ['barTakeHome', 'bar403b', 'barFed', 'barNys', 'barNyc', 'barFica'].forEach(id => {
+                        $(id).style.width = '0%';
+                        $(id).textContent = '';
+                    });
+                }
+
+                $('legTakeHome').textContent = fmt$(takeHome / periodDiv);
+                $('legPreTax').textContent = fmt$(totalPreTax / periodDiv);
+                $('legFed').textContent = fmt$(fed.totalTax / periodDiv);
+                $('legNys').textContent = fmt$(nysTax / periodDiv);
+                $('legNyc').textContent = fmt$(nycTax / periodDiv);
+                $('legFica').textContent = fmt$(fica.total / periodDiv);
+                $('legFicaWrap').classList.toggle('hidden', !state.includeFICA);
+                $('legFicaWrap').classList.toggle('flex', state.includeFICA);
+
+                // Next $1,000 Raise
+                const rFed = calcProgressive(fedTaxable + 1000, fedYear.brackets[state.filingStatus], FED_RATES, FED_COLORS).totalTax - fed.totalTax;
+                const rNys = state.includeNYS ? (calcProgressive(nysTaxable + 1000, NYS_BRACKETS[state.filingStatus], NYS_RATES[state.year], NYS_COLORS).totalTax - nysRaw.totalTax) : 0;
+                const rNyc = state.includeNYC ? (calcProgressive(nysTaxable + 1000, NYC_BRACKETS[state.filingStatus], NYC_RATES, NYC_COLORS).totalTax - nycRaw.totalTax) : 0;
+                const rTotal = rFed + rNys + rNyc;
+                $('raiseSummaryText').textContent = `A $1,000 raise is taxed at your marginal rates (${fmtRate(fed.marginalRate)} Fed${state.includeNYS ? ` + ${fmtRate(nysRaw.marginalRate)} NYS` : ''}${state.includeNYC ? ` + ${fmtRate(nycRaw.marginalRate)} NYC` : ''}).`;
+                $('raiseKeepVal').textContent = fmt$(1000 - rTotal);
+                $('raiseTaxSplit').textContent = `${fmt$(rFed)} / ${fmt$(rNys)} / ${fmt$(rNyc)}`;
+
+                // Progressive Tax Myth Buster
+                const flatTopTax = (fedTaxable * fed.marginalRate) + (state.includeNYS ? nysTaxable * nysRaw.marginalRate : 0) + (state.includeNYC ? nysTaxable * nycRaw.marginalRate : 0);
+                const incomeTaxOnly = fed.totalTax + nysTax + nycTax;
+                const mythSaved = Math.max(0, flatTopTax - incomeTaxOnly);
+                $('mythText').textContent = `Only the dollars inside your top bracket are taxed at ${fmtPct(margRate, 2)}. Lower slices fill up lower-rate buckets first.`;
+                $('mythSavings').textContent = fmt$(mythSaved);
+
+                // ============================================================
+                // TAB 2: TAX BRACKETS
+                // ============================================================
+                document.querySelectorAll('.layer-btn').forEach(btn => {
+                    const active = btn.dataset.layer === state.bracketLayer;
+                    btn.className = active
+                        ? 'layer-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm'
+                        : 'layer-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 hover:text-slate-900';
+                });
+
+                let activeCalc = fed;
+                let activeTaxable = fedTaxable;
+                let layerLabel = 'Federal';
+                if (state.bracketLayer === 'nys') { activeCalc = nysRaw; activeTaxable = nysTaxable; layerLabel = 'NYS'; }
+                if (state.bracketLayer === 'nyc') { activeCalc = nycRaw; activeTaxable = nysTaxable; layerLabel = 'NYC'; }
+
+                $('layerTaxableSummary').textContent = `${state.year} ${layerLabel} taxable income: ${fmt$(activeTaxable)}`;
+
+                $('bucketsContainer').innerHTML = activeCalc.details.map(b => {
+                    const isMarginal = activeTaxable > 0 && b.idx === activeCalc.marginalIdx;
+                    const rangeText = b.max === Infinity ? `${fmt$(b.min)}+` : `${fmt$(b.min)} – ${fmt$(b.max)}`;
+                    return `
+                        <div class="space-y-2 py-1">
+                            <div class="flex items-center justify-between text-xs gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="font-bold text-slate-900 w-14 shrink-0 tabular-nums">${fmtRate(b.rate)}</span>
+                                    <span class="text-slate-500 tabular-nums truncate">${rangeText}</span>
+                                    ${isMarginal ? '<span class="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80">Top</span>' : ''}
+                                </div>
+                                <span class="font-semibold text-slate-900 tabular-nums shrink-0">${fmt$(b.tax)}</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="bracket-fill h-full rounded-full" style="width: ${b.pctFull.toFixed(1)}%; background-color: ${b.color};"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                $('bracketTableBody').innerHTML = activeCalc.details.map(b => {
+                    const rangeText = b.max === Infinity ? `${fmt$(b.min)}+` : `${fmt$(b.min)} – ${fmt$(b.max)}`;
+                    const dim = b.slice === 0 ? 'text-slate-400' : 'text-slate-700';
+                    return `
+                        <tr class="${dim}">
+                            <td class="py-3 pr-4 font-semibold tabular-nums">${fmtRate(b.rate)}</td>
+                            <td class="py-3 px-4 tabular-nums whitespace-nowrap">${rangeText}</td>
+                            <td class="py-3 px-4 text-right tabular-nums">${fmt$(b.slice)}</td>
+                            <td class="py-3 pl-4 text-right font-semibold tabular-nums ${b.tax > 0 ? 'text-slate-900' : ''}">${fmt$(b.tax)}</td>
+                        </tr>
+                    `;
+                }).join('');
+                $('tableTotalSlice').textContent = fmt$(activeTaxable);
+                $('tableTotalTax').textContent = fmt$(activeCalc.totalTax);
+
+                // ============================================================
+                // TAB 3: 403(b) SAVINGS
+                // ============================================================
+                const appliedOther = Math.min(state.grossIncome, state.otherPreTax);
+                const no403bFedTaxable = Math.max(0, state.grossIncome - appliedOther - activeFedDed);
+                const no403bNysTaxable = Math.max(0, state.grossIncome - appliedOther - activeNysDed);
+
+                const noFed = calcProgressive(no403bFedTaxable, fedYear.brackets[state.filingStatus], FED_RATES, FED_COLORS);
+                const noNysRaw = calcProgressive(no403bNysTaxable, NYS_BRACKETS[state.filingStatus], NYS_RATES[state.year], NYS_COLORS);
+                const noNycRaw = calcProgressive(no403bNysTaxable, NYC_BRACKETS[state.filingStatus], NYC_RATES, NYC_COLORS);
+
+                const noNysTax = state.includeNYS ? noNysRaw.totalTax : 0;
+                const noNycTax = state.includeNYC ? noNycRaw.totalTax : 0;
+                const noTotalTax = noFed.totalTax + noNysTax + noNycTax + fica.total;
+                const noTakeHome = Math.max(0, state.grossIncome - appliedOther - noTotalTax);
+                const noEff = state.grossIncome > 0 ? noTotalTax / state.grossIncome : 0;
+
+                const savedFed = Math.max(0, noFed.totalTax - fed.totalTax);
+                const savedNys = Math.max(0, noNysTax - nysTax);
+                const savedNyc = Math.max(0, noNycTax - nycTax);
+                const totalSaved = savedFed + savedNys + savedNyc;
+
+                const applied403b = Math.min(Math.max(0, state.grossIncome - appliedOther), state.contrib403b);
+                const outOfPocket = Math.max(0, applied403b - totalSaved);
+                const subRate = applied403b > 0 ? totalSaved / applied403b : 0;
+
+                $('presetMax403b').textContent = `Max (${fmt$(max403b)})`;
+                $('s403bAnnualSaved').textContent = fmt$(totalSaved);
+                $('s403bBiweekly').textContent = `${fmt$(totalSaved / 26)} per bi-weekly paycheck`;
+                $('s403bFed').textContent = fmt$(savedFed);
+                $('s403bNys').textContent = fmt$(savedNys);
+                $('s403bNyc').textContent = fmt$(savedNyc);
+
+                // Marginal Rate Drop Detection
+                const drops = [];
+                if (applied403b > 0) {
+                    if (fedTaxable < no403bFedTaxable && fed.marginalRate < noFed.marginalRate && noFed.marginalRate > 0) {
+                        const topBracket = noFed.details[noFed.marginalIdx];
+                        const amountInTop = Math.min(applied403b, topBracket.slice);
+                        drops.push(`The first <strong>${fmt$(amountInTop)}</strong> of your 403(b) saves you <strong>${fmtRate(noFed.marginalRate)}</strong> in Federal tax instead of <strong>${fmtRate(fed.marginalRate)}</strong>.`);
+                    }
+                    if (state.includeNYS && nysTaxable < no403bNysTaxable && nysRaw.marginalRate < noNysRaw.marginalRate && noNysRaw.marginalRate > 0) {
+                        const topBracket = noNysRaw.details[noNysRaw.marginalIdx];
+                        const amountInTop = Math.min(applied403b, topBracket.slice);
+                        drops.push(`The first <strong>${fmt$(amountInTop)}</strong> saves you <strong>${fmtRate(noNysRaw.marginalRate)}</strong> in NYS tax instead of <strong>${fmtRate(nysRaw.marginalRate)}</strong>.`);
+                    }
+                    if (state.includeNYC && nysTaxable < no403bNysTaxable && nycRaw.marginalRate < noNycRaw.marginalRate && noNycRaw.marginalRate > 0) {
+                        const topBracket = noNycRaw.details[noNycRaw.marginalIdx];
+                        const amountInTop = Math.min(applied403b, topBracket.slice);
+                        drops.push(`The first <strong>${fmt$(amountInTop)}</strong> saves you <strong>${fmtRate(noNycRaw.marginalRate)}</strong> in NYC tax instead of <strong>${fmtRate(nycRaw.marginalRate)}</strong>.`);
+                    }
+                }
+
+                if (drops.length > 0) {
+                    $('bracketDropCard').className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-6 transition-colors';
+                    $('bracketDropIcon').className = 'w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5';
+                    $('bracketDropIcon').innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>';
+                    $('bracketDropTitle').className = 'text-sm font-bold text-emerald-900';
+                    $('bracketDropTitle').textContent = 'Bracket Drop Unlocked!';
+                    $('bracketDropBody').className = 'text-sm leading-relaxed text-emerald-800 space-y-1';
+                    $('bracketDropBody').innerHTML = drops.map(d => `<p>${d}</p>`).join('');
+                } else {
+                    $('bracketDropCard').className = 'rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 sm:p-6 transition-colors';
+                    $('bracketDropIcon').className = 'w-8 h-8 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 mt-0.5';
+                    $('bracketDropIcon').innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+                    $('bracketDropTitle').className = 'text-sm font-bold text-slate-800';
+                    $('bracketDropBody').className = 'text-sm leading-relaxed text-slate-600';
+                    if (fedTaxable > 0 && fed.marginalIdx > 0) {
+                        const currentFedFloor = fed.details[fed.marginalIdx].min;
+                        const away = Math.max(0, fedTaxable - currentFedFloor);
+                        $('bracketDropTitle').textContent = 'Next Federal Bracket Threshold';
+                        $('bracketDropBody').innerHTML = `<p>You're <strong>${fmt$(away)}</strong> away from dropping out of the <strong>${fmtRate(fed.marginalRate)}</strong> Federal bracket.</p>`;
+                    } else {
+                        $('bracketDropTitle').textContent = 'Lowest Federal Bracket Reached';
+                        $('bracketDropBody').innerHTML = `<p>Your taxable income is already in the lowest Federal tax bracket.</p>`;
+                    }
+                }
+
+                // Subsidy Bar
+                const subPct = subRate * 100;
+                const outPct = Math.max(0, 100 - subPct);
+                $('subsidyPctLabel').textContent = `${subPct.toFixed(1)}% saved in taxes`;
+                $('subsidyDescription').textContent = applied403b > 0
+                    ? `For every $1.00 you put into your 403(b), your paycheck only drops by $${(1 - subRate).toFixed(2)}.`
+                    : 'Increase your 403(b) contribution to see how much Uncle Sam, NYS, and NYC help subsidize it.';
+                $('subsidyOutBar').style.width = `${applied403b > 0 ? outPct : 100}%`;
+                $('subsidyOutBar').textContent = applied403b > 0 && outPct > 18 ? `${outPct.toFixed(0)}% you` : '';
+                $('subsidyTaxBar').style.width = `${applied403b > 0 ? subPct : 0}%`;
+                $('subsidyTaxBar').textContent = applied403b > 0 && subPct > 16 ? `${subPct.toFixed(0)}% tax saved` : '';
+                $('subOutVal').textContent = fmt$(outOfPocket);
+                $('subSavedVal').textContent = fmt$(totalSaved);
+
+                // Comparison Cards
+                $('compNoTax').textContent = fmt$(noTotalTax);
+                $('compNoEff').textContent = fmtPct(noEff, 1);
+                $('compNoHome').textContent = fmt$(noTakeHome);
+
+                $('compWithLabel').textContent = `${fmt$(applied403b)} invested`;
+                $('compWithTax').textContent = fmt$(totalTax);
+                $('compWithEff').textContent = fmtPct(effRate, 1);
+                $('compWithHome').textContent = fmt$(takeHome);
+            }
+
+            // ============================================================
+            // Event Listeners
+            // ============================================================
+            function setIncome(val) {
+                const v = Math.max(0, Math.min(5000000, Number(val) || 0));
+                state.grossIncome = v;
+                $('incomeInput').value = v;
+                $('incomeSlider').value = Math.min(750000, v);
+                render();
+            }
+
+            function set403b(val) {
+                const lim = LIMITS_403B[state.year];
+                const max = state.age50Plus ? lim.base + lim.catchUp : lim.base;
+                const v = Math.max(0, Math.min(max, Number(val) || 0));
+                state.contrib403b = v;
+                $('contrib403bInput').value = v;
+                $('contrib403bSlider').value = v;
+                render();
+            }
+
+            $('incomeInput').addEventListener('input', e => setIncome(e.target.value));
+            $('incomeSlider').addEventListener('input', e => setIncome(e.target.value));
+            document.querySelectorAll('.income-preset').forEach(b => b.addEventListener('click', () => setIncome(b.dataset.income)));
+
+            $('contrib403bInput').addEventListener('input', e => set403b(e.target.value));
+            $('contrib403bSlider').addEventListener('input', e => set403b(e.target.value));
+            $('toggleCatchUp').addEventListener('change', e => {
+                state.age50Plus = e.target.checked;
+                set403b(state.contrib403b);
+            });
+            $('seeSavingsLink').addEventListener('click', () => {
+                state.mainTab = '403b';
+                render();
+            });
+
+            $('otherPreTaxInput').addEventListener('input', e => {
+                state.otherPreTax = Math.max(0, Number(e.target.value) || 0);
+                render();
+            });
+
+            $('itemizedInput').addEventListener('input', e => {
+                state.itemizedAmount = Math.max(0, Number(e.target.value) || 0);
+                render();
+            });
+
+            document.querySelectorAll('.year-btn').forEach(b => b.addEventListener('click', () => {
+                state.year = Number(b.dataset.year);
+                render();
+            }));
+
+            document.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => {
+                state.filingStatus = b.dataset.status;
+                render();
+            }));
+
+            $('toggleNYSBtn').addEventListener('click', () => {
+                state.includeNYS = !state.includeNYS;
+                render();
+            });
+
+            $('toggleNYCBtn').addEventListener('click', () => {
+                state.includeNYC = !state.includeNYC;
+                render();
+            });
+
+            $('toggleFICABtn').addEventListener('click', () => {
+                state.includeFICA = !state.includeFICA;
+                render();
+            });
+
+            document.querySelectorAll('.period-btn').forEach(b => b.addEventListener('click', () => {
+                state.payPeriod = b.dataset.period;
+                render();
+            }));
+
+            document.querySelectorAll('.deduction-btn').forEach(b => b.addEventListener('click', () => {
+                state.deductionType = b.dataset.deduction;
+                render();
+            }));
+
+            document.querySelectorAll('.main-tab').forEach(b => b.addEventListener('click', () => {
+                state.mainTab = b.dataset.mainTab;
+                render();
+            }));
+
+            document.querySelectorAll('.layer-btn').forEach(b => b.addEventListener('click', () => {
+                state.bracketLayer = b.dataset.layer;
+                render();
+            }));
+
+            document.querySelectorAll('.preset-403b').forEach(b => b.addEventListener('click', () => {
+                if (b.dataset.type === 'fixed') set403b(Number(b.dataset.val));
+                else set403b(Math.round((state.grossIncome * Number(b.dataset.val)) / 500) * 500);
+            }));
+
+            $('presetMax403b').addEventListener('click', () => {
+                const lim = LIMITS_403B[state.year];
+                set403b(state.age50Plus ? lim.base + lim.catchUp : lim.base);
+            });
+
+            $('resetBtn').addEventListener('click', () => {
+                state.year = 2026;
+                state.filingStatus = 'single';
+                state.otherPreTax = 0;
+                state.age50Plus = false;
+                state.deductionType = 'standard';
+                state.itemizedAmount = 22000;
+                state.includeNYS = true;
+                state.includeNYC = true;
+                state.includeFICA = false;
+                state.payPeriod = 'annual';
+                $('otherPreTaxInput').value = 0;
+                $('itemizedInput').value = 22000;
+                $('toggleCatchUp').checked = false;
+                setIncome(111000);
+                set403b(10000);
+            });
+
+            // Initial Render
+            render();
+        });
+    </script>
+</body>
+</html>
